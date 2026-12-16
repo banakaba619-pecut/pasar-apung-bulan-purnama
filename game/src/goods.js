@@ -54,12 +54,21 @@ function shine(ctx, x, y, r) {
 }
 
 export function drawLantern(ctx, s, pal) {
-  const glow = ctx.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 1.9);
-  glow.addColorStop(0, 'rgba(255,196,86,0.5)');
-  glow.addColorStop(1, 'rgba(255,196,86,0)');
+  // painterly layered glow: wide warm halo + bright core
+  const glow = ctx.createRadialGradient(0, 0, s * 0.15, 0, 0, s * 2.55);
+  glow.addColorStop(0, 'rgba(255,214,120,0.72)');
+  glow.addColorStop(0.42, 'rgba(255,178,84,0.34)');
+  glow.addColorStop(1, 'rgba(255,178,84,0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(0, 0, s * 1.9, 0, Math.PI * 2);
+  ctx.arc(0, 0, s * 2.55, 0, Math.PI * 2);
+  ctx.fill();
+  const core = ctx.createRadialGradient(0, 0, 1, 0, 0, s * 0.95);
+  core.addColorStop(0, 'rgba(255,246,214,0.85)');
+  core.addColorStop(1, 'rgba(255,246,214,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
   ctx.moveTo(0, -s * 1.25);

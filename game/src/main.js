@@ -331,15 +331,28 @@ function drawBottomStrip(now) {
   // quest + controls
   text(`QUEST ${state.quest.text} ${state.quest.done}/${state.quest.goal}${state.quest.claimed ? ' ✓' : ` → +${state.quest.reward}c`}`, 1240, BOTTOM_Y + 28, 17, '#bcd2ff', 'right', 800);
   text('H hint · M loupe · B blink · arrows+Enter', 1240, BOTTOM_Y + 56, 15, 'rgba(188,210,255,0.8)', 'right', 700);
-  // chapter cards: 12 nights
+  // chapter cards: 12 nights, active card glows gold, boss card is royal
+  // purple, cleared cards teal with their stars, upcoming cards dim indigo
   for (let i = 0; i < 12; i++) {
     const x = 40 + i * 100;
     const y = BOTTOM_Y + 86;
     const active = i === state.night;
     const done = state.stars[i] > 0;
-    pill(x, y, 88, 34, active ? '#f4c542' : done ? '#2a9d8f' : 'rgba(255,255,255,0.12)', active ? '#ffffff' : null);
-    const label = i === 11 ? '👑 BOSS' : done ? `${i + 1} ${'★'.repeat(state.stars[i])}` : `NIGHT ${i + 1}`;
+    const boss = i === 11;
+    ctx.save();
+    if (active) {
+      ctx.shadowColor = 'rgba(244,197,66,0.9)';
+      ctx.shadowBlur = 14 + Math.sin(now / 260) * 4;
+    }
+    pill(
+      x, y, 88, 34,
+      active ? '#f4c542' : boss ? '#7b2d8b' : done ? '#2a9d8f' : 'rgba(120,134,214,0.28)',
+      active ? '#ffffff' : boss ? '#e8b4f0' : done ? 'rgba(167,243,201,0.7)' : 'rgba(188,210,255,0.35)',
+    );
+    ctx.restore();
+    const label = boss ? '👑 BOSS' : done ? `${i + 1} ${'★'.repeat(state.stars[i])}` : `NIGHT ${i + 1}`;
     text(label, x + 44, y + 18, 15, active ? '#241a33' : '#ffffff', 'center', 900);
+    if (active) text('▾', x + 44, y - 9, 16, '#f4c542');
   }
   if (performance.now() < state.stealMsgUntil) {
     pill(430, BOTTOM_Y - 46, 420, 40, '#c1121f', '#ffe8b0');

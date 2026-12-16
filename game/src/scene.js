@@ -33,19 +33,19 @@ export const WEATHER_RULES = {
 // Goods slots on the two big market boats + foreground boat. Coordinates are
 // panel-local; s is the half-size of the good.
 const SLOTS = [
-  // left boat shelves
-  { x: 86, y: 300, s: 34 }, { x: 158, y: 292, s: 38 }, { x: 232, y: 300, s: 34 },
-  { x: 92, y: 392, s: 40 }, { x: 176, y: 400, s: 44 }, { x: 258, y: 392, s: 40 },
+  // left boat shelves (v2: goods ~15% bigger so objects read at 768x480)
+  { x: 84, y: 298, s: 39 }, { x: 158, y: 290, s: 44 }, { x: 234, y: 298, s: 39 },
+  { x: 90, y: 390, s: 46 }, { x: 176, y: 398, s: 50 }, { x: 260, y: 390, s: 46 },
   // right boat shelves
-  { x: 372, y: 300, s: 34 }, { x: 446, y: 292, s: 38 }, { x: 520, y: 300, s: 34 },
-  { x: 366, y: 392, s: 40 }, { x: 448, y: 400, s: 44 }, { x: 530, y: 392, s: 40 },
+  { x: 370, y: 298, s: 39 }, { x: 446, y: 290, s: 44 }, { x: 522, y: 298, s: 39 },
+  { x: 364, y: 390, s: 46 }, { x: 448, y: 398, s: 50 }, { x: 532, y: 390, s: 46 },
   // hanging lanterns / signs under canopies
-  { x: 120, y: 196, s: 26 }, { x: 304, y: 182, s: 28 }, { x: 488, y: 196, s: 26 },
-  { x: 212, y: 210, s: 24 }, { x: 396, y: 210, s: 24 },
+  { x: 118, y: 194, s: 30 }, { x: 304, y: 180, s: 32 }, { x: 490, y: 194, s: 30 },
+  { x: 210, y: 208, s: 27 }, { x: 398, y: 208, s: 27 },
   // foreground boat counter
-  { x: 150, y: 508, s: 36 }, { x: 458, y: 508, s: 36 }, { x: 304, y: 522, s: 30 },
+  { x: 152, y: 506, s: 40 }, { x: 456, y: 506, s: 40 }, { x: 304, y: 524, s: 33 },
   // sky / water accents
-  { x: 70, y: 96, s: 26 }, { x: 540, y: 84, s: 26 }, { x: 304, y: 70, s: 22 },
+  { x: 68, y: 94, s: 29 }, { x: 542, y: 82, s: 29 }, { x: 304, y: 68, s: 24 },
 ];
 
 const PAL_NAMES = Object.keys(PALETTES);
@@ -162,16 +162,29 @@ function drawSky(ctx, night, t) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // full moon with halo, top center-left so both panels read "bulan purnama"
+  // painterly cloud bands drifting across the indigo
+  for (let i = 0; i < 5; i++) {
+    const cy = 52 + i * 44 + Math.sin(t * 0.3 + i * 2.1) * 4;
+    const cx = 90 + i * 112 + Math.sin(t * 0.22 + i) * 14;
+    const cloud = ctx.createRadialGradient(cx, cy, 6, cx, cy, 92);
+    cloud.addColorStop(0, 'rgba(148,164,232,0.20)');
+    cloud.addColorStop(1, 'rgba(148,164,232,0)');
+    ctx.fillStyle = cloud;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 104, 21, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // full moon with halo, top center so both panels read "bulan purnama"
   const mx = 304;
   const my = 74;
-  const halo = ctx.createRadialGradient(mx, my, 30, mx, my, 150);
-  halo.addColorStop(0, 'rgba(255,240,200,0.55)');
+  const halo = ctx.createRadialGradient(mx, my, 34, mx, my, 178);
+  halo.addColorStop(0, 'rgba(255,240,200,0.62)');
+  halo.addColorStop(0.55, 'rgba(255,240,200,0.22)');
   halo.addColorStop(1, 'rgba(255,240,200,0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(mx - 150, my - 150, 300, 300);
+  ctx.fillRect(mx - 178, my - 178, 356, 356);
   ctx.beginPath();
-  ctx.arc(mx, my, 46, 0, Math.PI * 2);
+  ctx.arc(mx, my, 54, 0, Math.PI * 2);
   ctx.fillStyle = '#fff3d6';
   ctx.fill();
   ctx.lineWidth = 3;
@@ -202,36 +215,53 @@ function drawWater(ctx, t) {
   grad.addColorStop(1, '#0f2c4a');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 428, PANEL_W, PANEL_H - 428);
-  // moon glitter path
+  // moon glitter path: dense broken sparkles widening toward the viewer
   const rng = makeRng('glitter-fixed');
-  for (let i = 0; i < 46; i++) {
-    const y = 436 + rng() * 112;
-    const spread = 26 + (y - 428) * 0.9;
-    const x = 304 + (rng() - 0.5) * 2 * spread + Math.sin(t * 2.4 + i) * 4;
-    const w = 8 + rng() * 26;
-    ctx.fillStyle = `rgba(255,240,200,${0.14 + rng() * 0.3})`;
+  for (let i = 0; i < 96; i++) {
+    const y = 434 + rng() * 118;
+    const spread = 24 + (y - 428) * 1.05;
+    const x = 304 + (rng() - 0.5) * 2 * spread + Math.sin(t * 2.6 + i * 1.3) * 5;
+    const w = 7 + rng() * 30;
+    const twinkle = 0.6 + 0.4 * Math.sin(t * 3.4 + i * 2.7);
+    ctx.fillStyle = `rgba(255,242,205,${(0.16 + rng() * 0.38) * twinkle})`;
     ctx.beginPath();
-    ctx.ellipse(x, y, w, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, w, 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (i % 7 === 0) {
+      ctx.fillStyle = `rgba(255,255,240,${0.75 * twinkle})`;
+      ctx.fillRect(x - 1, y - 5, 2, 10);
+      ctx.fillRect(x - 5, y - 1, 10, 2);
+    }
   }
-  // lantern reflections
-  [120, 304, 488].forEach((x, i) => {
-    for (let k = 0; k < 5; k++) {
-      const y = 452 + k * 20;
-      const w = 16 + k * 7 + Math.sin(t * 3 + i * 2 + k) * 4;
-      ctx.fillStyle = `rgba(255,178,84,${0.34 - k * 0.055})`;
+  // lantern reflections: longer shimmering columns under each hanging lamp
+  [118, 304, 490].forEach((x, i) => {
+    for (let k = 0; k < 7; k++) {
+      const y = 446 + k * 16;
+      const w = 15 + k * 6.5 + Math.sin(t * 3.2 + i * 2 + k * 1.4) * 5;
+      ctx.fillStyle = `rgba(255,178,84,${0.4 - k * 0.05})`;
       ctx.beginPath();
-      ctx.ellipse(x, y, w, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + Math.sin(t * 2.2 + k + i) * 3, y, w, 3.2, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   });
+  // concentric ripples spreading from the boat hulls and foreground boat
+  [[168, 512], [440, 512], [304, 552]].forEach(([cx, cy], i) => {
+    for (let k = 0; k < 3; k++) {
+      const phase = (t * 0.55 + i * 0.33 + k / 3) % 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 52 + phase * 96, 7 + phase * 13, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = `rgba(168,224,255,${0.34 * (1 - phase)})`;
+      ctx.stroke();
+    }
+  });
   // gentle wave lines
-  ctx.strokeStyle = 'rgba(160,220,255,0.25)';
+  ctx.strokeStyle = 'rgba(160,220,255,0.28)';
   ctx.lineWidth = 2;
-  for (let row = 0; row < 4; row++) {
+  for (let row = 0; row < 5; row++) {
     ctx.beginPath();
     for (let x = 0; x <= PANEL_W; x += 16) {
-      const y = 452 + row * 28 + Math.sin(x * 0.03 + t * 2 + row) * 2.4;
+      const y = 448 + row * 24 + Math.sin(x * 0.03 + t * 2 + row) * 2.4;
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
@@ -247,16 +277,29 @@ function drawBoat(ctx, cx, baseY, w, canopy, pal) {
   ctx.quadraticCurveTo(cx + w / 2 - 14, baseY + 44, cx + w / 2, baseY);
   ctx.quadraticCurveTo(cx, baseY + 20, cx - w / 2, baseY);
   ctx.closePath();
-  ctx.fillStyle = '#7a4a26';
+  const hullGrad = ctx.createLinearGradient(0, baseY, 0, baseY + 56);
+  hullGrad.addColorStop(0, '#a06a34');
+  hullGrad.addColorStop(0.45, '#7a4a26');
+  hullGrad.addColorStop(1, '#4c2c15');
+  ctx.fillStyle = hullGrad;
   ctx.fill();
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#241a33';
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(36,26,51,0.4)';
+  // plank seams + warm rim light along the gunwale
+  ctx.strokeStyle = 'rgba(36,26,51,0.42)';
   ctx.lineWidth = 2;
+  [16, 30, 42].forEach((dy) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2 + 20, baseY + dy);
+    ctx.quadraticCurveTo(cx, baseY + dy + 15, cx + w / 2 - 20, baseY + dy);
+    ctx.stroke();
+  });
+  ctx.strokeStyle = 'rgba(255,196,110,0.75)';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(cx - w / 2 + 18, baseY + 22);
-  ctx.quadraticCurveTo(cx, baseY + 38, cx + w / 2 - 18, baseY + 22);
+  ctx.moveTo(cx - w / 2 + 8, baseY + 3);
+  ctx.quadraticCurveTo(cx, baseY + 21, cx + w / 2 - 8, baseY + 3);
   ctx.stroke();
   // prow curls
   [-1, 1].forEach((dir) => {
@@ -294,7 +337,20 @@ function drawBoat(ctx, cx, baseY, w, canopy, pal) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(36,26,51,0.55)';
     ctx.stroke();
+    // painterly highlight down the middle of each stripe, shade at the seam
+    ctx.beginPath();
+    ctx.moveTo(x0 + (w - 12) / 16, topY + 7);
+    ctx.quadraticCurveTo(x0 + (w - 12) / 16 + 3, baseY - 188, x0 + (w - 12) / 16, baseY - 166);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.stroke();
   }
+  // soft shadow the canopy throws over the top shelf
+  const shade = ctx.createLinearGradient(0, baseY - 166, 0, baseY - 118);
+  shade.addColorStop(0, 'rgba(20,14,44,0.34)');
+  shade.addColorStop(1, 'rgba(20,14,44,0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(cx - w / 2 + 10, baseY - 166, w - 20, 48);
   // scallop trim
   ctx.fillStyle = canopy;
   for (let i = 0; i < 10; i++) {
@@ -352,9 +408,34 @@ export function drawMimi(ctx, x, y, s, mood) {
   ctx.fillStyle = '#238276';
   ctx.fill();
   ctx.stroke();
+  // scarf stripes + fringe so the signature reads even shrunk
+  ctx.strokeStyle = 'rgba(255,243,214,0.85)';
+  ctx.lineWidth = 2.6;
+  [-16, 0, 16].forEach((dx) => {
+    ctx.beginPath();
+    ctx.moveTo(dx, 2);
+    ctx.quadraticCurveTo(dx + 3, 8, dx + 6, 11);
+    ctx.stroke();
+  });
+  ctx.strokeStyle = '#1d7268';
+  ctx.lineWidth = 2.4;
+  [12, 18, 24].forEach((dx) => {
+    ctx.beginPath();
+    ctx.moveTo(dx, 38);
+    ctx.lineTo(dx - 2, 46);
+    ctx.stroke();
+  });
+  // golden chili pin, bigger
   ctx.beginPath();
-  ctx.arc(14, 12, 6, 0, Math.PI * 2);
+  ctx.ellipse(15, 13, 5.5, 8, 0.5, 0, Math.PI * 2);
   ctx.fillStyle = '#e63946';
+  ctx.fill();
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#241a33';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(11, 6, 3.4, 0, Math.PI * 2);
+  ctx.fillStyle = '#f4c542';
   ctx.fill();
   ctx.stroke();
   // head
@@ -392,16 +473,33 @@ export function drawMimi(ctx, x, y, s, mood) {
     ctx.lineTo(dx, -56);
     ctx.stroke();
   });
-  // face
+  // face: big sparkle eyes + determined brows (worried lifts them instead)
   const eyeY = mood === 'worried' ? -36 : -38;
+  ctx.strokeStyle = '#8a4d16';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  [-1, 1].forEach((dir) => {
+    ctx.beginPath();
+    if (mood === 'worried') {
+      ctx.moveTo(dir * 20, eyeY - 13);
+      ctx.lineTo(dir * 7, eyeY - 17);
+    } else {
+      ctx.moveTo(dir * 20, eyeY - 15);
+      ctx.lineTo(dir * 7, eyeY - 11);
+    }
+    ctx.stroke();
+  });
   [-13, 13].forEach((dx) => {
     ctx.beginPath();
-    ctx.ellipse(dx, eyeY, 5.5, mood === 'happy' ? 3 : 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(dx, eyeY, 6.4, mood === 'happy' ? 3.4 : 8.4, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#241a33';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(dx - 1.6, eyeY - 2.4, 1.8, 0, Math.PI * 2);
+    ctx.arc(dx - 2, eyeY - 3, 2.4, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(dx + 2.2, eyeY + 2.6, 1.3, 0, Math.PI * 2);
     ctx.fill();
   });
   ctx.beginPath();
@@ -449,17 +547,47 @@ export function drawRaja(ctx, x, y, s) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  // purple cloak silhouette
+  // purple cloak silhouette with moonlit rim and tattered hem
   ctx.beginPath();
   ctx.moveTo(0, -52);
-  ctx.quadraticCurveTo(34, -30, 30, 44);
-  ctx.quadraticCurveTo(0, 56, -30, 44);
-  ctx.quadraticCurveTo(-34, -30, 0, -52);
-  ctx.fillStyle = '#3a2a63';
+  ctx.quadraticCurveTo(36, -30, 32, 40);
+  ctx.lineTo(20, 50);
+  ctx.lineTo(10, 42);
+  ctx.lineTo(0, 54);
+  ctx.lineTo(-10, 42);
+  ctx.lineTo(-20, 50);
+  ctx.lineTo(-32, 40);
+  ctx.quadraticCurveTo(-36, -30, 0, -52);
+  const cloakGrad = ctx.createLinearGradient(-34, -52, 34, 54);
+  cloakGrad.addColorStop(0, '#4b3780');
+  cloakGrad.addColorStop(0.55, '#33245c');
+  cloakGrad.addColorStop(1, '#1d1438');
+  ctx.fillStyle = cloakGrad;
   ctx.fill();
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#17102b';
   ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-6, -50);
+  ctx.quadraticCurveTo(-32, -28, -29, 36);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(196,214,255,0.65)';
+  ctx.stroke();
+  // clawed paw reaching out of the cloak
+  ctx.beginPath();
+  ctx.ellipse(34, 6, 9, 13, -0.6, 0, Math.PI * 2);
+  ctx.fillStyle = '#8d8fa8';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#17102b';
+  ctx.stroke();
+  ctx.lineWidth = 2.2;
+  [-5, 0, 5].forEach((dy) => {
+    ctx.beginPath();
+    ctx.moveTo(41, 12 + dy);
+    ctx.lineTo(49, 16 + dy);
+    ctx.stroke();
+  });
   // rat head
   ctx.beginPath();
   ctx.ellipse(0, -38, 20, 17, 0, 0, Math.PI * 2);
@@ -485,11 +613,28 @@ export function drawRaja(ctx, x, y, s) {
     ctx.fill();
   });
   [-7, 7].forEach((dx) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,60,80,0.95)';
+    ctx.shadowBlur = 9;
     ctx.beginPath();
-    ctx.arc(dx, -40, 3, 0, Math.PI * 2);
-    ctx.fillStyle = '#e63946';
+    ctx.arc(dx, -40, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff3355';
     ctx.fill();
+    ctx.restore();
   });
+  // sly grin with one fang
+  ctx.beginPath();
+  ctx.arc(1, -27, 8, Math.PI * 0.1, Math.PI * 0.75);
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#3c3e55';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(7, -22);
+  ctx.lineTo(9.5, -15);
+  ctx.lineTo(4, -20);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
   ctx.beginPath();
   ctx.arc(0, -22, 3.4, 0, Math.PI * 2);
   ctx.fillStyle = '#e5637a';
@@ -516,9 +661,11 @@ export function drawRaja(ctx, x, y, s) {
     ctx.fill();
   });
   ctx.fillStyle = '#ffe08a';
-  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.font = '900 24px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('✦', 24, -78);
+  ctx.fillText('✦', 27, -80);
+  ctx.font = '900 15px system-ui, sans-serif';
+  ctx.fillText('✦', -26, -70);
   // long tail
   ctx.beginPath();
   ctx.moveTo(26, 44);
@@ -591,18 +738,18 @@ export function drawPanel(ctx, built, side, t, mood) {
   const pal = PALETTES[night.pal];
   // far boat silhouette
   ctx.save();
-  ctx.globalAlpha = 0.75;
+  ctx.globalAlpha = 0.72;
   ctx.translate(0, bob * 0.5);
-  drawBoat(ctx, 304, 318, 300, '#4a4a8f', pal);
+  drawBoat(ctx, 304, 322, 348, '#4a4a8f', pal);
   ctx.restore();
-  // two market boats
+  // two market boats, wider so the scene fills the panel edge to edge
   ctx.save();
   ctx.translate(0, bob);
-  drawBoat(ctx, 172, 452, 300, pal[1], pal);
+  drawBoat(ctx, 168, 456, 336, pal[1], pal);
   ctx.restore();
   ctx.save();
   ctx.translate(0, -bob);
-  drawBoat(ctx, 448, 452, 300, pal[0], pal);
+  drawBoat(ctx, 440, 456, 336, pal[0], pal);
   ctx.restore();
   // goods
   for (const item of items) {
@@ -625,19 +772,36 @@ export function drawPanel(ctx, built, side, t, mood) {
   ctx.save();
   ctx.translate(0, Math.sin(t * 1.6 + 2) * 2);
   ctx.beginPath();
-  ctx.moveTo(28, 540);
-  ctx.quadraticCurveTo(304, 586, 580, 540);
-  ctx.lineTo(560, 560);
-  ctx.lineTo(48, 560);
+  ctx.moveTo(10, 534);
+  ctx.quadraticCurveTo(304, 590, 598, 534);
+  ctx.lineTo(578, 562);
+  ctx.lineTo(30, 562);
   ctx.closePath();
-  ctx.fillStyle = '#5e3a1e';
+  const fgGrad = ctx.createLinearGradient(0, 530, 0, 564);
+  fgGrad.addColorStop(0, '#8a5a2b');
+  fgGrad.addColorStop(1, '#4c2c15');
+  ctx.fillStyle = fgGrad;
   ctx.fill();
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#241a33';
   ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(24, 540);
+  ctx.quadraticCurveTo(304, 588, 584, 540);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255,196,110,0.7)';
+  ctx.stroke();
   ctx.restore();
-  drawMimi(ctx, 304, 486, 0.92, mood);
-  if (night.boss) drawRaja(ctx, 84, 486, 0.95);
+  drawMimi(ctx, 304, 482, 1.04, mood);
+  // Raja Tikus lurks in the foreground every night; on the boss night he
+  // steps fully into the moonlight, bigger.
+  if (night.boss) drawRaja(ctx, 86, 480, 1.02);
+  else {
+    ctx.save();
+    ctx.globalAlpha = 0.94;
+    drawRaja(ctx, 72, 494, 0.74);
+    ctx.restore();
+  }
   drawWeather(ctx, night, t);
   ctx.restore();
   // panel frame

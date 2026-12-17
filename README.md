@@ -4,17 +4,19 @@
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/banakaba619-pecut/pasar-apung-bulan-purnama/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/banakaba619-pecut/pasar-apung-bulan-purnama/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 
-**100 differences · 12 nights · full-moon floating market · twin loupe ·
+**805 differences · 60 tide scenes · 12 nights × 5 tide pages · full-moon floating market · twin loupe ·
 blink-compare · sambal streak ×5 · boss night.**
 
 Under the full moon, Mimi the orange tabby rows her boat through the
 floating market — but Raja Tikus the rat king slips between the lantern-lit
-boats first and changes **8 things** in the right-hand panel. Spot all 8
+boats first and swaps **13 cargoes** in the right-hand panel. Spot all 13
 differences in each of **12 nights** (mango boats, chili rafts, flower
 canoes, festival of lamps, fish dock, spice barges …) before the market
-bell rings — and on the final **Raja Tikus boss night he changes 12
+bell rings — and on the final **Raja Tikus boss night he swaps 18
 things**, the bell rings in 60 seconds, only 2 hints are allowed, and
-every find pays double. 11 × 8 + 12 = **100 differences**.
+every find pays double. Press **A** to turn the tide-almanac page: the tide
+repaints every night with a fresh seeded swap set — 12 nights × 5 tide
+pages = **60 scenes**, (11 × 13 + 18) × 5 = **805 differences**.
 
 ## How to play
 

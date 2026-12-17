@@ -1,6 +1,7 @@
 // Pasar Apung Bulan Purnama — spot the difference on a full-moon floating
-// market. 12 nights, 8 differences a night (12 on the Raja Tikus boss
-// night) = 100 differences. Sambal streak x5, twin loupe, blink-compare,
+// market. The tide repaints the market: 12 nights x 5 tide-almanac pages
+// = 60 scenes, 13 differences a night (18 boss) = 805 differences.
+// Sambal streak x5, twin loupe, blink-compare,
 // quadrant hints, coin shop, daily quest, chapter cards, exact forecast.
 import { NIGHTS, PANEL_W, PANEL_H, WEATHER_RULES, buildNight, diffCenter, diffCountFor, totalDiffs, drawPanel, drawMimi, drawRaja } from './scene.js';
 import { clamp } from './rng.js';
@@ -8,10 +9,10 @@ import * as sfx from './audio.js';
 
 const W = 1280;
 const H = 800;
-const PANEL_Y = 86;
+const PANEL_Y = 68;
 const LEFT_X = 16;
 const RIGHT_X = 656;
-const BOTTOM_Y = 656;
+const BOTTOM_Y = 640;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -23,6 +24,7 @@ const shot = params.get('shot');
 const state = {
   screen: 'play', // play | shop | ledger | over
   night: 0,
+  tide: 0, // tide-almanac page 0..4 — each page repaints every night
   built: null,
   found: 0,
   score: 0,
@@ -60,7 +62,7 @@ function nightTimer() {
 
 function startNight(index) {
   state.night = index;
-  state.built = buildNight(index, seed);
+  state.built = buildNight(index, `${seed}-tide${state.tide}`);
   state.found = 0;
   state.streak = 0;
   state.timer = nightTimer();
@@ -68,7 +70,7 @@ function startNight(index) {
   state.hintQuadrant = -1;
   state.screen = 'play';
   state.stealAt = state.timer - 25;
-  announce(`Night ${index + 1}: ${NIGHTS[index].name}. Find ${diffCountFor(index)} differences.`);
+  announce(`Night ${index + 1}: ${NIGHTS[index].name}, tide page ${state.tide + 1}/5. Raja swapped ${diffCountFor(index)} cargoes.`);
 }
 
 function announce(text) {
@@ -204,20 +206,20 @@ function text(str, x, y, size, color, align = 'center', weight = 900) {
 
 function drawTopStrip(t) {
   const night = NIGHTS[state.night];
-  pill(16, 12, 430, 62, 'rgba(23,16,48,0.92)', 'rgba(255,240,200,0.5)');
-  text(`🌕 PASAR APUNG`, 36, 34, 25, '#ffe8b0', 'left');
-  text(`NIGHT ${state.night + 1}/12 · ${night.name}`, 36, 59, 16, '#bcd2ff', 'left', 800);
+  pill(16, 8, 430, 52, 'rgba(23,16,48,0.92)', 'rgba(255,240,200,0.5)');
+  text(`🌕 PASAR APUNG`, 36, 26, 24, '#ffe8b0', 'left');
+  text(`NIGHT ${state.night + 1}/12 · TIDE ${state.tide + 1}/5 · ${night.name}`, 36, 48, 15, '#bcd2ff', 'left', 800);
   // giant LEFT counter, center
   const left = leftCount();
-  pill(470, 6, 340, 74, left <= 2 ? '#c1121f' : '#e63946', '#ffe8b0');
-  text(`${left} LEFT`, 640, 44, 52, '#ffffff');
+  pill(470, 4, 340, 58, left <= 2 ? '#c1121f' : '#e63946', '#ffe8b0');
+  text(`${left} LEFT`, 640, 34, 46, '#ffffff');
   // score / timer / coins
-  pill(834, 12, 430, 62, 'rgba(23,16,48,0.92)', 'rgba(255,240,200,0.5)');
+  pill(834, 8, 430, 52, 'rgba(23,16,48,0.92)', 'rgba(255,240,200,0.5)');
   const secs = Math.max(0, Math.ceil(state.timer));
   const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-  text(`★ ${state.score}`, 1010, 32, 24, '#ffd166');
-  text(`⏱ ${clock}${secs <= 15 && state.screen === 'play' ? ' !' : ''}`, 1130, 32, 24, secs <= 15 ? '#ff8fab' : '#ffffff');
-  text(`🪙 ${state.coins}   💡 ${state.hints}   ${WEATHER_RULES[night.weather]}`, 1049, 59, 15, '#bcd2ff', 'center', 800);
+  text(`★ ${state.score}`, 1010, 25, 23, '#ffd166');
+  text(`⏱ ${clock}${secs <= 15 && state.screen === 'play' ? ' !' : ''}`, 1130, 25, 23, secs <= 15 ? '#ff8fab' : '#ffffff');
+  text(`🪙 ${state.coins}   💡 ${state.hints}   ${WEATHER_RULES[night.weather]}`, 1049, 48, 14, '#bcd2ff', 'center', 800);
   void t;
 }
 
@@ -233,19 +235,19 @@ function drawMarkers(panelX, now) {
     ctx.shadowColor = 'rgba(80,255,160,0.9)';
     ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(30, c.r * 0.92), 0, Math.PI * 2);
-    ctx.lineWidth = 5;
+    ctx.arc(0, 0, Math.max(24, c.r * 0.72), 0, Math.PI * 2);
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = diff.golden ? '#ffd166' : '#3ddc84';
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.beginPath();
-    ctx.arc(Math.max(30, c.r * 0.92) * 0.72, -Math.max(30, c.r * 0.92) * 0.72, 13, 0, Math.PI * 2);
+    ctx.arc(Math.max(24, c.r * 0.72) * 0.72, -Math.max(24, c.r * 0.72) * 0.72, 13, 0, Math.PI * 2);
     ctx.fillStyle = diff.golden ? '#ffd166' : '#3ddc84';
     ctx.fill();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#173a2a';
     ctx.stroke();
-    text('✓', Math.max(30, c.r * 0.92) * 0.72, -Math.max(30, c.r * 0.92) * 0.72 + 1, 16, '#173a2a');
+    text('✓', Math.max(24, c.r * 0.72) * 0.72, -Math.max(24, c.r * 0.72) * 0.72 + 1, 16, '#173a2a');
     ctx.restore();
   }
 }
@@ -265,7 +267,7 @@ function drawHintQuadrant(panelX) {
 function drawLoupe(now) {
   if (!state.loupe || state.mouse.panel < 0) return;
   const zoom = (NIGHTS[state.night].weather === 'breeze' ? 2.2 : 1.8) + state.upgrades.lens * 0.25;
-  const R = 92;
+  const R = 66;
   [LEFT_X, RIGHT_X].forEach((panelX, side) => {
     const cx = panelX + state.mouse.x;
     const cy = PANEL_Y + state.mouse.y;
@@ -302,10 +304,10 @@ function drawLoupe(now) {
 
 function drawBottomStrip(now) {
   const night = NIGHTS[state.night];
-  pill(16, BOTTOM_Y, 1248, 128, 'rgba(23,16,48,0.94)', 'rgba(255,240,200,0.5)');
+  pill(16, BOTTOM_Y, 1248, 148, 'rgba(23,16,48,0.94)', 'rgba(255,240,200,0.5)');
   // story banner + exact forecast
-  const banner = night.boss ? 'RAJA TIKUS HIMSELF!' : night.festival ? 'FESTIVAL NIGHT!' : 'RAJA TIKUS STRUCK!';
-  text(banner, 40, BOTTOM_Y + 30, 30, '#ffd166', 'left');
+  const banner = night.boss ? 'RAJA TIKUS HIMSELF!' : `TIDE ${state.tide + 1}/5 · RAJA SWAPPED ${diffCountFor(state.night)}`;
+  text(banner, 40, BOTTOM_Y + 30, 27, '#ffd166', 'left');
   const mult = streakMult();
   text(`NEXT FIND ${basePoints() * mult} = ${basePoints()} BASE x${mult} · FIND ${leftCount()} MORE`, 40, BOTTOM_Y + 64, 19, '#ffffff', 'left', 800);
   // sambal streak chilies + flame
@@ -330,7 +332,7 @@ function drawBottomStrip(now) {
   ctx.globalAlpha = 1;
   // quest + controls
   text(`QUEST ${state.quest.text} ${state.quest.done}/${state.quest.goal}${state.quest.claimed ? ' ✓' : ` → +${state.quest.reward}c`}`, 1240, BOTTOM_Y + 28, 17, '#bcd2ff', 'right', 800);
-  text('H hint · M loupe · B blink · arrows+Enter', 1240, BOTTOM_Y + 56, 15, 'rgba(188,210,255,0.8)', 'right', 700);
+  text('A tide page · H hint · M loupe · B blink', 1240, BOTTOM_Y + 56, 15, 'rgba(188,210,255,0.8)', 'right', 700);
   // chapter cards: 12 nights, active card glows gold, boss card is royal
   // purple, cleared cards teal with their stars, upcoming cards dim indigo
   for (let i = 0; i < 12; i++) {
@@ -413,7 +415,7 @@ function drawLedger(now) {
   pill(190, 70, 900, 660, '#241a4d', '#f4c542');
   text('🌕 FULL-MOON LEDGER', 640, 130, 44, '#ffd166');
   const totalStars = state.stars.reduce((a, b) => a + b, 0);
-  text(`${totalDiffs()} differences · 12 nights · ★ ${totalStars}/36 · score ${state.score}`, 640, 178, 23, '#ffffff', 'center', 800);
+  text(`${totalDiffs() * 5} differences · 60 tide scenes · ★ ${totalStars}/36 · score ${state.score}`, 640, 178, 23, '#ffffff', 'center', 800);
   drawMimi(ctx, 330, 330, 1.3, 'happy');
   drawRaja(ctx, 950, 330, 1.15);
   for (let i = 0; i < 12; i++) {
@@ -576,6 +578,7 @@ window.addEventListener('keydown', (event) => {
   if (key === 'h') useHint();
   else if (key === 'm') state.loupe = !state.loupe;
   else if (key === 'b') state.blink = !state.blink;
+  else if (key === 'a' && state.screen === 'play') { state.tide = (state.tide + 1) % 5; startNight(state.night); }
   else if (key === '0') sfx.setMuted(!sfx.isMuted());
   else if (key === 'r') {
     if (state.screen === 'ledger') {
@@ -623,10 +626,10 @@ function stageShot(name) {
     state.timer = 47;
     state.quest.done = 7;
     state.stars = [3, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    state.built.diffs.slice(0, 5).forEach((d) => { d.found = true; });
-    state.found = 5;
+    state.built.diffs.slice(0, 10).forEach((d) => { d.found = true; });
+    state.found = 10;
     state.loupe = true;
-    const open = state.built.diffs[6];
+    const open = state.built.diffs[10];
     const c = diffCenter(state.built.items[open.itemId], open);
     state.mouse = { x: c.x, y: c.y, panel: 1 };
     state.reticle = { panel: 1, x: c.x, y: c.y };
@@ -646,10 +649,10 @@ function stageShot(name) {
     state.streak = 4;
     state.timer = 38;
     state.stars = [3, 2, 3, 3, 2, 3, 2, 3, 2, 3, 2, 0];
-    state.built.diffs.slice(0, 7).forEach((d) => { d.found = true; });
-    state.found = 7;
+    state.built.diffs.slice(0, 12).forEach((d) => { d.found = true; });
+    state.found = 12;
     state.loupe = true;
-    const open = state.built.diffs[7];
+    const open = state.built.diffs[12];
     const c = diffCenter(state.built.items[open.itemId], open);
     state.mouse = { x: c.x, y: c.y, panel: 0 };
   } else if (name === 'ledger') {

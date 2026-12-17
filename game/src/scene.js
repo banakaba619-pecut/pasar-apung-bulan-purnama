@@ -52,7 +52,7 @@ const PAL_NAMES = Object.keys(PALETTES);
 const MUTATION_KINDS = ['vanish', 'recolor', 'resize', 'shift', 'relabel', 'extra'];
 
 export function diffCountFor(nightIndex) {
-  return NIGHTS[nightIndex].boss ? 12 : 8;
+  return NIGHTS[nightIndex].boss ? 18 : 13;
 }
 
 export function totalDiffs() {
@@ -184,7 +184,7 @@ function drawSky(ctx, night, t) {
   ctx.fillStyle = halo;
   ctx.fillRect(mx - 178, my - 178, 356, 356);
   ctx.beginPath();
-  ctx.arc(mx, my, 54, 0, Math.PI * 2);
+  ctx.arc(mx, my, 68, 0, Math.PI * 2);
   ctx.fillStyle = '#fff3d6';
   ctx.fill();
   ctx.lineWidth = 3;

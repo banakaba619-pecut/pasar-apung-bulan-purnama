@@ -42,8 +42,8 @@ const SLOTS = [
   // hanging lanterns / signs under canopies
   { x: 118, y: 194, s: 30 }, { x: 304, y: 180, s: 32 }, { x: 490, y: 194, s: 30 },
   { x: 210, y: 208, s: 27 }, { x: 398, y: 208, s: 27 },
-  // foreground boat counter
-  { x: 152, y: 506, s: 40 }, { x: 456, y: 506, s: 40 }, { x: 304, y: 524, s: 33 },
+  // foreground boat counter (v4 hero: bigger, drawn in front of the hull)
+  { x: 152, y: 502, s: 45 }, { x: 456, y: 502, s: 45 }, { x: 304, y: 524, s: 36 },
   // sky / water accents
   { x: 68, y: 94, s: 29 }, { x: 542, y: 82, s: 29 }, { x: 304, y: 68, s: 24 },
 ];
@@ -540,6 +540,39 @@ export function drawMimi(ctx, x, y, s, mood) {
   ctx.lineWidth = 3;
   ctx.strokeStyle = '#241a33';
   ctx.stroke();
+  // v4 painterly finish: brush-stroke fur shading, warm lantern rim on the
+  // left, cool moon rim on the right, soft top light on the head.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(201,106,36,0.35)';
+  ctx.lineWidth = 3.2;
+  [[-26, 18, -14, 30], [-30, 34, -18, 44], [24, 40, 14, 50], [-22, -52, -12, -60]].forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) / 2 + 3, (y1 + y2) / 2, x2, y2);
+    ctx.stroke();
+  });
+  ctx.strokeStyle = 'rgba(255,196,110,0.85)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, -34, 32.5, Math.PI * 0.72, Math.PI * 1.28);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 26, 34.5, 32.5, 0, Math.PI * 0.78, Math.PI * 1.22);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(196,214,255,0.8)';
+  ctx.beginPath();
+  ctx.arc(0, -34, 32.5, -Math.PI * 0.32, Math.PI * 0.3);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 26, 34.5, 32.5, 0, -Math.PI * 0.22, Math.PI * 0.24);
+  ctx.stroke();
+  const topLight = ctx.createRadialGradient(-10, -58, 4, -10, -58, 40);
+  topLight.addColorStop(0, 'rgba(255,240,200,0.4)');
+  topLight.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.fillStyle = topLight;
+  ctx.beginPath();
+  ctx.arc(0, -34, 33, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -751,56 +784,161 @@ export function drawPanel(ctx, built, side, t, mood) {
   ctx.translate(0, -bob);
   drawBoat(ctx, 440, 456, 336, pal[0], pal);
   ctx.restore();
-  // goods
-  for (const item of items) {
+  // goods (foreground counter ids 17-19 are drawn later, in front of the
+  // hero hull, so their differences stay fully readable)
+  const drawGood = (item) => {
     const diff = side === 1 ? diffByItem.get(item.id) : null;
     const shown = mutatedItem(item, diff);
-    if (shown.hidden) continue;
-    const drawer = GOOD_DRAWERS[shown.kind];
-    ctx.save();
-    ctx.translate(shown.x, shown.y + Math.sin(t * 1.6 + item.id) * 1.2);
-    drawer(ctx, shown.s, PALETTES[shown.pal], shown.label);
-    ctx.restore();
+    if (!shown.hidden) {
+      ctx.save();
+      ctx.translate(shown.x, shown.y + Math.sin(t * 1.6 + item.id) * 1.2);
+      GOOD_DRAWERS[shown.kind](ctx, shown.s, PALETTES[shown.pal], shown.label);
+      ctx.restore();
+    }
     if (diff && diff.kind === 'extra') {
       ctx.save();
       ctx.translate(item.x + diff.dx, item.y + diff.dy);
       GOOD_DRAWERS[diff.extraKind](ctx, item.s * 0.82, PALETTES[diff.extraPal], '9K');
       ctx.restore();
     }
+  };
+  for (const item of items) {
+    if (item.id >= 17 && item.id <= 19) continue;
+    drawGood(item);
   }
-  // foreground boat with Mimi (and Raja lurking on boss / steal nights)
-  ctx.save();
-  ctx.translate(0, Math.sin(t * 1.6 + 2) * 2);
+  // v4 depth: a cool indigo wash + vignette pushes the market boats and
+  // their goods one layer back so the foreground hero carries the panel.
+  // Light enough that every recolor/vanish stays plainly visible.
+  const depth = ctx.createLinearGradient(0, 120, 0, 470);
+  depth.addColorStop(0, 'rgba(18,20,58,0.20)');
+  depth.addColorStop(0.7, 'rgba(18,20,58,0.12)');
+  depth.addColorStop(1, 'rgba(18,20,58,0.02)');
+  ctx.fillStyle = depth;
+  ctx.fillRect(0, 120, PANEL_W, 350);
+  const vig = ctx.createRadialGradient(304, 300, 190, 304, 300, 430);
+  vig.addColorStop(0, 'rgba(10,10,40,0)');
+  vig.addColorStop(1, 'rgba(10,10,40,0.30)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, PANEL_W, PANEL_H);
+  // v4 HERO: giant foreground boat + Mimi dominating the lower panel.
+  const heroBob = Math.sin(t * 1.6 + 2) * 2;
+  // warm lantern spotlight behind Mimi, cool moon glow above her
+  const spot = ctx.createRadialGradient(304, 452, 30, 304, 452, 235);
+  spot.addColorStop(0, 'rgba(255,190,100,0.42)');
+  spot.addColorStop(0.55, 'rgba(255,170,90,0.16)');
+  spot.addColorStop(1, 'rgba(255,170,90,0)');
+  ctx.fillStyle = spot;
+  ctx.fillRect(60, 210, 488, 350);
+  // soft shadow the hero boat throws on the water
   ctx.beginPath();
-  ctx.moveTo(10, 534);
-  ctx.quadraticCurveTo(304, 590, 598, 534);
-  ctx.lineTo(578, 562);
-  ctx.lineTo(30, 562);
+  ctx.ellipse(304, 550, 282, 13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(6,16,38,0.5)';
+  ctx.fill();
+  ctx.save();
+  ctx.translate(0, heroBob);
+  // hull: high prow ends, deep painterly belly, front lip over Mimi's base
+  ctx.beginPath();
+  ctx.moveTo(4, 446);
+  ctx.quadraticCurveTo(304, 566, 604, 446);
+  ctx.lineTo(584, 550);
+  ctx.quadraticCurveTo(304, 574, 24, 550);
   ctx.closePath();
-  const fgGrad = ctx.createLinearGradient(0, 530, 0, 564);
-  fgGrad.addColorStop(0, '#8a5a2b');
-  fgGrad.addColorStop(1, '#4c2c15');
+  const fgGrad = ctx.createLinearGradient(0, 442, 0, 562);
+  fgGrad.addColorStop(0, '#a8743a');
+  fgGrad.addColorStop(0.4, '#7d4f24');
+  fgGrad.addColorStop(1, '#3f2410');
   ctx.fillStyle = fgGrad;
   ctx.fill();
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 4;
   ctx.strokeStyle = '#241a33';
   ctx.stroke();
+  // plank seams following the hull curve
+  ctx.strokeStyle = 'rgba(36,26,51,0.45)';
+  ctx.lineWidth = 2.4;
+  [26, 52, 78].forEach((dy) => {
+    ctx.beginPath();
+    ctx.moveTo(28, 446 + dy);
+    ctx.quadraticCurveTo(304, 566 + dy * 0.55, 580, 446 + dy);
+    ctx.stroke();
+  });
+  // painterly brush strokes + grain across the planks (fixed seed: both
+  // panels identical, strokes never masquerade as a difference)
+  const brush = makeRng('hero-hull-brush');
+  for (let i = 0; i < 90; i++) {
+    const x = 30 + brush() * 548;
+    const topEdge = 446 + Math.pow(Math.abs(x - 304) / 304, 2) * -58 + 58;
+    const y = topEdge + 8 + brush() * 62;
+    if (y > 552) continue;
+    const len = 16 + brush() * 42;
+    ctx.strokeStyle = brush() > 0.5
+      ? `rgba(255,196,110,${0.10 + brush() * 0.16})`
+      : `rgba(40,22,10,${0.12 + brush() * 0.18})`;
+    ctx.lineWidth = 2 + brush() * 3.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + len / 2, y + (brush() - 0.5) * 7, x + len, y + (brush() - 0.5) * 5);
+    ctx.stroke();
+  }
+  // double rim light along the gunwale: warm lantern gold over moon silver
   ctx.beginPath();
-  ctx.moveTo(24, 540);
-  ctx.quadraticCurveTo(304, 588, 584, 540);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255,196,110,0.7)';
+  ctx.moveTo(10, 450);
+  ctx.quadraticCurveTo(304, 568, 598, 450);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255,205,120,0.9)';
   ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(14, 457);
+  ctx.quadraticCurveTo(304, 573, 594, 457);
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = 'rgba(220,232,255,0.55)';
+  ctx.stroke();
+  // giant prow spirals framing the hero boat
+  [-1, 1].forEach((dir) => {
+    const px = dir < 0 ? 26 : 582;
+    for (let ring = 0; ring < 3; ring++) {
+      ctx.beginPath();
+      ctx.arc(px, 438, 24 - ring * 7, dir < 0 ? Math.PI * 0.4 : Math.PI * 0.6, dir < 0 ? Math.PI * 2.15 : Math.PI * 2.35);
+      ctx.lineWidth = 6.5 - ring * 1.4;
+      ctx.strokeStyle = ring % 2 === 0 ? pal[0] : '#f4c542';
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(px, 438, 25, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(36,26,51,0.7)';
+    ctx.stroke();
+  });
   ctx.restore();
-  drawMimi(ctx, 304, 482, 1.04, mood);
+  // Mimi herself, ~40% larger, seated in the hero boat; soft contact shadow
+  ctx.beginPath();
+  ctx.ellipse(304, 548, 92, 12, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,12,6,0.42)';
+  ctx.fill();
+  drawMimi(ctx, 304, 484, 1.42, mood);
   // Raja Tikus lurks in the foreground every night; on the boss night he
   // steps fully into the moonlight, bigger.
-  if (night.boss) drawRaja(ctx, 86, 480, 1.02);
+  if (night.boss) drawRaja(ctx, 88, 474, 1.16);
   else {
     ctx.save();
-    ctx.globalAlpha = 0.94;
-    drawRaja(ctx, 72, 494, 0.74);
+    ctx.globalAlpha = 0.95;
+    drawRaja(ctx, 74, 490, 0.9);
     ctx.restore();
+  }
+  // foreground counter goods in front of hull + Mimi (lantern id 19 now
+  // reads as the lamp Mimi holds instead of hiding behind her)
+  [17, 18, 19].forEach((id) => drawGood(items[id]));
+  // hero reflections shimmering in the water strip below the hull
+  const refl = makeRng('hero-reflection');
+  for (let i = 0; i < 26; i++) {
+    const y = 548 + refl() * 11;
+    const x = 304 + (refl() - 0.5) * 380 + Math.sin(t * 2.8 + i * 1.6) * 4;
+    ctx.fillStyle = i % 3 === 0
+      ? `rgba(42,157,143,${0.18 + refl() * 0.2})`
+      : `rgba(255,178,84,${0.2 + refl() * 0.3})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 12 + refl() * 30, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
   drawWeather(ctx, night, t);
   ctx.restore();
